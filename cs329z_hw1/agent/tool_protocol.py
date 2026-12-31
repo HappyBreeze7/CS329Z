@@ -52,6 +52,7 @@ def run_parse_response(text: str) -> ParsedResponse:
     except(ValueError, RecursionError):
         return fail("Malformed or incomplete tool call JSON.")
 
+    # Tool call is in wrong format
     if not isinstance(data, dict):
         return fail("Tool call must be a JSON object.")
 
