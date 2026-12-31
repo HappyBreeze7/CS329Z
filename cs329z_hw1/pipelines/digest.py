@@ -1,4 +1,6 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
+
 from collections import defaultdict
 from cs329z_hw1.types import Email, LMCallable
 from cs329z_hw1.pipelines.priority import classify_priority
@@ -21,7 +23,10 @@ def digest(emails: list[Email], lm: LMCallable) -> str:
     # 1.classify emails and remove ignore
     classified_emails = []
 
-    for email in emails:
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        results = list(pool.map(lambda email: classify_priority(email, lm), emails))
+    
+    for email, res in zip(emails, results):
         res = classify_priority(email, lm)
         category = res.get("category", "normal")
 

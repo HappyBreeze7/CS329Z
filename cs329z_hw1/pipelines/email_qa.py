@@ -51,7 +51,7 @@ def build_messages(question: str, emails: list[Email]) -> list:
 
 def parse_response(response: str) -> dict:
     """Validate and Parse the LM's response"""
-    if not isinstance(response, str) or response.strip():
+    if not isinstance(response, str) or not response.strip():
         return {}
 
     try:
@@ -101,9 +101,8 @@ def email_qa(question: str, search, lm: LMCallable) -> dict:
     for email in search_res:
         retrieved_emails[email["id"]] = email
 
-    for _ in range(MAX_HOPS - 1):
+    for hop in range(MAX_HOPS):
         messages = build_messages(question, list(retrieved_emails.values()))
-
         response = lm(messages)
         parsed_response = parse_response(response)
 
@@ -116,8 +115,10 @@ def email_qa(question: str, search, lm: LMCallable) -> dict:
                 return defaultResponse
 
             #Validate returned support evidence is present in the email_id list
-            retrieved_email_ids = set(retrieved_emails) #get keySet
-            support_email_ids = [email_id for email_id in parsed_response["support"] if email_id in retrieved_email_ids]
+            support_email_ids = [
+                email_id for email_id in parsed_response["support"] 
+                if email_id in retrieved_emails
+            ]
             if not support_email_ids:
                 return defaultResponse
 
@@ -126,10 +127,11 @@ def email_qa(question: str, search, lm: LMCallable) -> dict:
                 "support": list(dict.fromkeys(support_email_ids)) #deduped duplicate email_ids and keep order
             }
 
-        # Else keep searching
+        # limit the searching times
         if parsed_response["action"] == "search":
-            search_res = search(parsed_response["query"], TOP_K)
-            for email in search_res:
-                retrieved_emails[email["id"]] = email
+            if hop < MAX_HOPS - 1:
+                search_res = search(parsed_response["query"], TOP_K)
+                for email in search_res:
+                    retrieved_emails[email["id"]] = email
 
-        return defaultResponse
+    return defaultResponse
