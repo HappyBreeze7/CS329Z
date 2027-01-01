@@ -48,6 +48,7 @@ from cs329z_hw1.pipelines.email_qa import email_qa
 from cs329z_hw1.agent.tool_registry import ToolRegistry
 from cs329z_hw1.agent import tool_protocol
 from cs329z_hw1.agent.agent_session import AgentSession
+from cs329z_hw1.agent.cardinal_tools import build_tools
 # ======================================================================
 # Part 1: LLM pipelines
 # ======================================================================
@@ -347,8 +348,7 @@ def run_agent_session(
     * Nothing in a tool result changes the mode, the approval policy or
       the deny rules.
     """
-    if tools is None:
-        raise NotImplementedError("")
+    tools = build_tools(tools, config, lm)
     return AgentSession(lm, tools, config)
 
 

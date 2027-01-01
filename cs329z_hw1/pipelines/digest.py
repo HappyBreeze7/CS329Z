@@ -27,7 +27,6 @@ def digest(emails: list[Email], lm: LMCallable) -> str:
         results = list(pool.map(lambda email: classify_priority(email, lm), emails))
     
     for email, res in zip(emails, results):
-        res = classify_priority(email, lm)
         category = res.get("category", "normal")
 
         if category == "ignore":

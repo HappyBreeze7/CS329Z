@@ -51,7 +51,7 @@ class AgentSession:
         while True:
             if turns >= self.config.max_turns:
                 return self._result("Stop because the model-call limit was reached", "max_turns")
-            if tokens > self.config.token_budget:
+            if tokens >= self.config.token_budget:
                 return self._result("Stopped because the token budget was used up", "token_budget")
 
             turns += 1
