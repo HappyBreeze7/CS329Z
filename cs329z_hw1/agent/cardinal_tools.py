@@ -6,6 +6,7 @@ from cs329z_hw1.cardinal import CARDINAL_TOOLS, cardinal_spec
 from cs329z_hw1.pipelines.bm25 import BM25Index
 from cs329z_hw1.pipelines.digest import digest
 from cs329z_hw1.pipelines.email_qa import email_qa
+from cs329z_hw1.agent.doc_search import DocIndex
 from cs329z_hw1.types import AgentConfig, ToolSpec
 
 DESCRIPTIONS = {
@@ -13,8 +14,8 @@ DESCRIPTIONS = {
     "read_email": "Read one email by its id.",
     "email_qa": "Answer a question using the email archive.",
     "daily_digest": "Summarize the emails of one day. date is YYYY-MM-DD.",
-    "search_docs": "Search the company documents.",
-    "read_doc": "Read a company document by doc_id.",
+    "search_docs": "Search the company documents (policies, handbook, specs). Returns doc_id, title, snippet and line. Policies change over time, so check for a newer document.",
+    "read_doc": "Read part of a company document. Set start_line to the line from search_docs.",
     "run_terminal": "Run a shell command.",
     "remember": "Save a fact to memory.",
     "recall": "Look up saved facts.",
@@ -53,12 +54,15 @@ def _make_funcs(config: AgentConfig, lm) -> dict:
     def daily_digest(date: str) -> str:
         return digest(data.emails_on(date), aux_lm)
 
+    # dict[str, Callable[..., str]]
     functionDict = {name: _place_holder for name in CARDINAL_TOOLS}
     functionDict.update(
         search_emails=search_emails,
         read_email=read_email_by_id,
         email_qa=answer_question,
         daily_digest=daily_digest,
+        search_docs=search_docs,
+        read_doc=read_doc
     )
     return functionDict
 
@@ -99,3 +103,16 @@ def read_email_by_id(email_id: str) -> str:
     """Return one email in JSON"""
     _, _, email_by_id_dict = _email_index()
     return json.dumps(email_by_id_dict[email_id])
+
+
+@functools.lru_cache(maxsize=1)
+def _doc_indx():
+    return DocIndex(data.load_docs)
+
+def search_docs(query: str, k: int = 5) -> str:
+    return json.dumps(_doc_indx().search_docs(query, k))
+
+def read_doc(doc_id: str, start_line: int = 1) -> str:
+    w = _doc_indx().read_doc(doc_id, start_line)
+    header = f"{doc_id}, line {w['start_line']}-{w['end_line']} of {w['total_lines']}"
+    return f"{header}\n{w['text']}"
