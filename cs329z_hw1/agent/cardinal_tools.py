@@ -45,7 +45,7 @@ def build_tools(tools: list[ToolSpec] | None, config: AgentConfig, lm) -> list[T
 
 def _make_funcs(config: AgentConfig, lm) -> dict:
     """Return a dict mapping each toolName to its func"""
-    aux_lm = config.aux_lm if config.aux_lm is not None else lf
+    aux_lm = config.aux_lm if config.aux_lm is not None else lm
 
     def answer_question(question: str) -> str:
         """Run email_qa and return the results in JSON"""
@@ -107,7 +107,7 @@ def read_email_by_id(email_id: str) -> str:
 
 @functools.lru_cache(maxsize=1)
 def _doc_indx():
-    return DocIndex(data.load_docs)
+    return DocIndex(data.load_docs())
 
 def search_docs(query: str, k: int = 5) -> str:
     return json.dumps(_doc_indx().search_docs(query, k))
